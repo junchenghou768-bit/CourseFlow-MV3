@@ -11,7 +11,14 @@
 
 ## 本地测试与构建
 
-从仓库根目录执行以下命令。
+首次参与时，可以先 Fork，再用自己 Fork 的地址替换下列克隆地址。直接检出上游可使用以下命令。
+
+```sh
+git clone https://github.com/junchenghou768-bit/CourseFlow-MV3.git
+cd CourseFlow-MV3
+```
+
+在仓库根目录运行测试和构建。
 
 ```sh
 npm ci
