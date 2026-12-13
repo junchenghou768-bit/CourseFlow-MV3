@@ -22,7 +22,7 @@
         <progress id="progress" max="1" value="0"></progress>
       </div>
     </section>
-    <dl class="facts">
+    <dl id="course-facts" class="facts">
       <div><dt id="completed-label">已完成分集</dt><dd id="completed">—</dd></div>
       <div><dt id="remaining-label">剩余分集</dt><dd id="remaining">—</dd></div>
       <div id="scope-progress-row" class="scope-progress" hidden>
@@ -42,6 +42,10 @@
       <button id="retry" class="primary" type="button">一键重试</button>
     </section>
     <p id="error" role="alert" hidden></p>
+    <section id="learning-site" hidden>
+      <button id="learning-toggle" type="button">为当前站点启用通用模式</button>
+      <p id="learning-note" role="status"></p>
+    </section>
     <section id="course-rest" class="course-rest" aria-label="课间休息" hidden>
       <p>课间休息中 · 剩余 <span id="rest-time">—</span></p>
       <button id="skip-rest" type="button">跳过休息</button>

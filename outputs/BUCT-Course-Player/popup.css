@@ -6,6 +6,11 @@
   font-size: 13px;
 }
 
+#learning-site { margin: 8px 0 12px; }
+#learning-toggle { width: 100%; }
+#learning-note { margin: 6px 0 0; font-size: 12px; }
+#course-facts[hidden] { display: none; }
+
 * { box-sizing: border-box; }
 body { width: 365px; margin: 0; }
 header {

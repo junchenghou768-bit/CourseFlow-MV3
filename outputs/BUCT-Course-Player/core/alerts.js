@@ -4,6 +4,7 @@ globalThis.courseFlowAlerts = (() => {
   const messages = Object.freeze({
     blocked: "课程任务已暂停。打开扩展查看原因。",
     finished: "当前自动学习范围已完成。",
+    videoFinished: "当前 HTML5 视频已自然播完。",
     hidden: "建议将课程页拖出为独立窗口保持前台。"
   });
 

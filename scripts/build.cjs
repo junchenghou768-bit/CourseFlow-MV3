@@ -11,10 +11,11 @@ const dist = path.join(root, "dist");
 const releaseFiles = [
   "manifest.json", "background.js", "popup.html", "popup.js", "popup.css", "assets/notification.png",
   "core/alerts.js", "core/diagnostics.js", "core/interaction.js", "core/media.js", "core/progress.js",
-  "core/session.js", "core/task-state.js", "core/watchdog.js",
+  "core/session.js", "core/site-access.js", "core/task-state.js", "core/watchdog.js",
   "adapters/buct/catalog.js", "adapters/buct/center.js", "adapters/buct/checkpoint.js", "adapters/buct/content.js",
   "adapters/buct/diagnostics.js", "adapters/buct/navigation.js", "adapters/buct/platform.js", "adapters/buct/routes.js",
-  "adapters/buct/selectors.js", "adapters/buct/worker.js"
+  "adapters/buct/selectors.js", "adapters/buct/worker.js",
+  "adapters/generic-html5/player.js", "adapters/generic-html5/content.js", "adapters/generic-html5/worker.js"
 ];
 
 function packExtension(source) {

@@ -16,6 +16,8 @@ let busy = false;
 let pendingAction;
 let timer;
 let journal = [];
+let learningSite;
+let learningBusy = false;
 
 function formatTime(value) {
   if (!Number.isFinite(value)) return "—";
@@ -33,6 +35,9 @@ function blockedGuidance(status) {
   }
   if (status.dialog === "blocked" || /需要本人|身份|验证码/.test(error)) {
     return ["网页需要你确认", "先在课程网页处理提示，再点「一键重试」。"];
+  }
+  if (status.view === "generic" && error) {
+    return ["通用播放器待处理", error];
   }
   if (status.phase === "checkpoint" || /长视频提示|提示的继续按钮/.test(error)) {
     return ["长视频暂未续播", "请检查网页上的「继续」按钮。视频恢复后，再点「一键重试」。"];
@@ -59,17 +64,19 @@ function render(status, requestError) {
   const centerPage = current?.view === "center";
   const catalogPage = current?.view === "catalog";
   const listPage = centerPage || catalogPage;
+  const generic = current?.view === "generic";
   for (const id of ["playback-progress", "playback-rate", "playback-end", "playback-checkpoint"]) {
-    element(id).hidden = listPage || Boolean(current?.disconnected || current?.remoteTask);
+    element(id).hidden = listPage || (generic && id !== "playback-progress") || Boolean(current?.disconnected || current?.remoteTask);
   }
   const resting = mode === "running" && current?.restUntil > Date.now();
   element("mode-indicator").dataset.mode = resting ? "resting" : mode ?? "";
-  element("mode").textContent = resting ? "休息中" : mode === "finished" && listPage
+  element("mode").textContent = resting ? "休息中" : mode === "finished" && generic ? "视频已播完" : mode === "finished" && listPage
     ? (centerPage ? "必读课件完成" : "目录完成") : labels[mode] ?? "未连接";
   element("course-rest").hidden = !resting;
   element("rest-time").textContent = resting ? formatTime(Math.ceil((current.restUntil - Date.now()) / 1000)) : "—";
   element("course").textContent = current?.course || "课程播放页";
   element("episode").textContent = current?.episode || "—";
+  element("course-facts").hidden = generic;
   element("completed-label").textContent = centerPage ? "必读课件已齐课程" : catalogPage ? "本页已完成课程" : "已完成分集";
   element("remaining-label").textContent = centerPage ? "必读课件待学课程" : catalogPage ? "本页待完成课程" : "剩余分集";
   element("completed").textContent = current?.completed ?? "—";
@@ -94,7 +101,7 @@ function render(status, requestError) {
     ? (current.rates.length ? current.rates.map(rate).join("、") : "仅正常速度") +
       " · 当前 " + rate(current.rate)
     : "—";
-  let detail = current?.mode === "running" ? current.detail : "";
+  let detail = current?.mode === "running" || generic ? current?.detail : "";
   if (current?.dialog === "finish" && mode !== "running") detail = "已识别普通播放结束通知";
   else if (current?.dialog === "resume" && !current.catalogRun) detail = "请在网页选择原生续播";
   else if (current?.dialog === "blocked" && mode !== "blocked") detail = "网页有提示待您处理";
@@ -125,8 +132,40 @@ function render(status, requestError) {
   element("start").disabled = !ready || !["idle", "stopped", "finished"].includes(mode);
   element("pause").disabled = !connected || mode !== "running";
   element("resume").disabled = !ready || mode !== "paused";
-  element("stop").disabled = !connected || !["running", "paused", "blocked"].includes(mode);
+  element("stop").disabled = !(connected || (status?.canStop && !busy && !requestError)) ||
+    !["running", "paused", "blocked"].includes(mode);
 }
+
+function renderLearning(site) {
+  learningSite = site;
+  element("learning-site").hidden = !site;
+  element("learning-toggle").disabled = !site || learningBusy;
+  element("learning-toggle").textContent = site?.enabled ? "关闭当前站点通用模式" : "为当前站点启用通用模式";
+}
+
+element("learning-toggle").addEventListener("click", async () => {
+  const site = learningSite;
+  if (!site || learningBusy) return;
+  const note = element("learning-note");
+  learningBusy = true;
+  renderLearning(site);
+  try {
+    const enabled = !site.enabled;
+    if (enabled && !await chrome.permissions.request({ origins: [site.permission] })) {
+      note.textContent = "Chrome 未授予此站点访问权限。";
+      return;
+    }
+    const response = await chrome.runtime.sendMessage({ type: "setLearningSite",
+      origin: site.origin, tabId: site.tabId, enabled });
+    note.textContent = response?.error ?? (enabled ? "已启用。点击「启动」播放当前页的视频。" : "已关闭此站点通用模式。");
+  } catch {
+    note.textContent = "未能更新当前站点授权。";
+  } finally {
+    learningBusy = false;
+    renderLearning(learningSite);
+    void request();
+  }
+});
 
 async function request(action) {
   if (busy) {
@@ -147,10 +186,12 @@ async function request(action) {
     const result = await chrome.runtime.sendMessage(message);
     busy = false;
     render(result?.status, result?.error);
+    renderLearning(result?.learningSite);
     if (result?.error) delay = 2800;
   } catch {
     busy = false;
     render(null, "等待课程页面连接。");
+    renderLearning(undefined);
     delay = 2800;
   }
   if (pendingAction) {

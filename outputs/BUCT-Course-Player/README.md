@@ -17,6 +17,10 @@
 
 ## 播放与接续
 
+在其他站点打开播放页时，可从工具栏面板点「为当前站点启用通用模式」。Chrome 会请求当前 HTTP 或 HTTPS 站点的访问权限，授权后点「启动」。通用模式只控制当前页面能唯一识别的标准 HTML5 视频，可暂停、静音、核验进度，或在持续卡死时尝试恢复并刷新一次。检测到多个视频、页面提示或无法确认媒体来源时会暂停。视频自然结束时发出提醒，平台课程完成状态仍由平台记录。
+
+通用模式只扫描顶层网页可见的标准视频。嵌入式播放器、直播流或无法读取的页面可能需要使用站点自己的控件。Webhook 仍默认关闭。即使告警与视频在同一域名，也要分别在面板启用。可在面板关闭当前站点的通用模式。 [Chrome 临时标签页访问权限](https://developer.chrome.com/docs/extensions/develop/concepts/activeTab) · [Chrome 可选权限](https://developer.chrome.com/docs/extensions/reference/api/permissions)
+
 - 点击「暂停」会暂停真实视频和自动衔接。点击「恢复」可重新启用。点击「停止」会清除待执行的切换。点击「开始学习」、切换分集、点击普通「继续」或「确定」前会等待 1.2～3.2 秒，再核对任务、页面可见性和目标按钮。暂停、停止或切后台会取消当次操作。
 - 面板分别显示普通结束通知和长视频暂停提示的状态。精确识别「提示」「视频已暂停，点击按钮后继续学习！」及该弹窗唯一的「继续」按钮后，扩展确认按钮可用并通过原生网页操作尝试一次。关闭弹窗后，扩展留在同一分集，等待媒体进度持续增长。若超时，工具栏显示 `!`，日志记录实际状态。
 - 从目录启动时，扩展通过平台的「继续播放」按钮接上已有断点。验证码、摄像头、身份验证及其他未知提示会使扩展停止自动操作，等待用户处理。若网页或浏览器要求真实输入，请使用网页控件。 [原生控件点击](https://developer.mozilla.org/en-US/docs/Web/API/HTMLElement/click) · [Chrome 自动播放规则](https://developer.chrome.com/blog/autoplay/)
@@ -76,6 +80,8 @@ V8.0.3 为运行中的任务使用 `alarms` 权限，每分钟请求绑定页面
 扩展检测到新分集后先观察原生播放器。若初始等待结束而播放器仍暂停，扩展点击一个实际可点的原生播放控件。只有连续采到至少两次符合播放速率的进度增长，且累计增长达到 0.38 秒，才记录播放成功并显示「已确认播放进度增长」。 [HTMLMediaElement 的进度事件](https://developer.mozilla.org/en-US/docs/Web/API/HTMLMediaElement/timeupdate_event)
 
 `core/` 提供会话、媒体时钟、看门狗、静音、通知和脱敏诊断。`background.js` 将核心与 `adapters/buct/` 的路由、会话范围和草稿规则连接。北化的 `platform.js` 读取播放列表、播放器和弹窗，`checkpoint.js` 限制每个普通暂停提示按钮只尝试一次。`center.js` 负责课件计数和跨课导航，`catalog.js` 负责课件及分页。同源框架由原有顶层脚本观察，无法访问的框架会停在提示状态。原 v9.0.0 的本地设置、日志和课程中心草稿沿用原有键。 [iframe 文档访问规则](https://developer.mozilla.org/en-US/docs/Web/API/HTMLIFrameElement/contentDocument)
+
+新站点的适配规则、页面控制约定及模板用法见 [适配器接口](adapters/interface.md)。
 
 ## 验收
 
