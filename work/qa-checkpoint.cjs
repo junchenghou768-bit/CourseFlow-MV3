@@ -3,9 +3,9 @@ const fs = require("node:fs");
 const vm = require("node:vm");
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const checkpointSource = fs.readFileSync("outputs/BUCT-Course-Player/checkpoint.js", "utf8");
-const platformSource = fs.readFileSync("outputs/BUCT-Course-Player/platform.js", "utf8");
-const selectorsSource = fs.readFileSync("outputs/BUCT-Course-Player/selectors.js", "utf8");
+const checkpointSource = fs.readFileSync("outputs/BUCT-Course-Player/adapters/buct/checkpoint.js", "utf8");
+const platformSource = fs.readFileSync("outputs/BUCT-Course-Player/adapters/buct/platform.js", "utf8");
+const selectorsSource = fs.readFileSync("outputs/BUCT-Course-Player/adapters/buct/selectors.js", "utf8");
 
 function element(tag, value = "", children = [], properties = {}) {
   return {
@@ -85,6 +85,7 @@ test("same-origin embedded video and click across a frame respect top-layer hit 
     URL, location: { href: "https://jjfz.buct.edu.cn/jjfz/play?v_id=1&r=video&stg=1" }, document: top
   });
   vm.runInContext(checkpointSource, context);
+  vm.runInContext(fs.readFileSync("outputs/BUCT-Course-Player/core/interaction.js", "utf8"), context);
   vm.runInContext(selectorsSource, context);
   vm.runInContext(platformSource, context);
   const platform = context.buctPlatform;

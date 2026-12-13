@@ -47,5 +47,5 @@ globalThis.buctRoutes = (() => {
     return { ...directory, url: directoryUrl(directory) };
   }
 
-  return { read, directoryUrl };
+  return { origin, read, directoryUrl };
 })();

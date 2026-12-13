@@ -6,8 +6,8 @@ const assert = require("node:assert/strict");
 const test = require("node:test");
 
 const context = vm.createContext({});
-vm.runInContext(fs.readFileSync("outputs/BUCT-Course-Player/watchdog.js", "utf8"), context);
-const { create, interval, stallLimit } = context.buctPlaybackWatchdog;
+vm.runInContext(fs.readFileSync("outputs/BUCT-Course-Player/core/watchdog.js", "utf8"), context);
+const { create, interval, stallLimit } = context.courseFlowWatchdog;
 
 test("the watchdog requires four observed 15-second intervals without advancement", () => {
   const watchdog = create();

@@ -3,7 +3,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 const { pathToFileURL } = require("node:url");
 const { execFileSync } = require("node:child_process");
-const content = fs.readFileSync("outputs/BUCT-Course-Player/content.js", "utf8");
+const content = fs.readFileSync("outputs/BUCT-Course-Player/adapters/buct/content.js", "utf8");
 const fixtureUrl = "https://jjfz.buct.edu.cn/jjfz/play?v_id=1&r_id=11&r=video&stg=1";
 const setupFixture = function setupFixture(test) {
   const saved = test.saved && { mode: test.saved, phase: null, error: "" };

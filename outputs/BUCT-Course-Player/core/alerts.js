@@ -1,7 +1,6 @@
 "use strict";
 
-globalThis.buctAlerts = (() => {
-  const webhookKey = "buctWebhookUrl";
+globalThis.courseFlowAlerts = (() => {
   const messages = Object.freeze({
     blocked: "课程任务已暂停。打开扩展查看原因。",
     finished: "当前自动学习范围已完成。",
@@ -19,9 +18,9 @@ globalThis.buctAlerts = (() => {
     }
   }
 
-  function desktop(kind, id) {
+  function desktop(kind, id, title = "CourseFlow-MV3") {
     return chrome.notifications.create(id, {
-      type: "basic", title: "北化课程连续播放助手", message: messages[kind],
+      type: "basic", title, message: messages[kind],
       iconUrl: chrome.runtime.getURL("assets/notification.png"), silent: true
     });
   }
@@ -45,5 +44,5 @@ globalThis.buctAlerts = (() => {
     }
   }
 
-  return Object.freeze({ webhookKey, endpoint, desktop, postWebhook });
+  return Object.freeze({ endpoint, desktop, postWebhook });
 })();

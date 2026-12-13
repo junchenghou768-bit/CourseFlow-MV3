@@ -9,9 +9,12 @@ const root = path.resolve(__dirname, "..");
 const extensionDirectory = path.join(root, "outputs", "BUCT-Course-Player");
 const dist = path.join(root, "dist");
 const releaseFiles = [
-  "manifest.json", "background.js", "selectors.js", "routes.js", "task-state.js", "diagnostics.js", "alerts.js",
-  "assets/notification.png", "checkpoint.js", "platform.js",
-  "progress.js", "watchdog.js", "content.js", "catalog.js", "center.js", "popup.html", "popup.js", "popup.css"
+  "manifest.json", "background.js", "popup.html", "popup.js", "popup.css", "assets/notification.png",
+  "core/alerts.js", "core/diagnostics.js", "core/interaction.js", "core/media.js", "core/progress.js",
+  "core/session.js", "core/task-state.js", "core/watchdog.js",
+  "adapters/buct/catalog.js", "adapters/buct/center.js", "adapters/buct/checkpoint.js", "adapters/buct/content.js",
+  "adapters/buct/diagnostics.js", "adapters/buct/navigation.js", "adapters/buct/platform.js", "adapters/buct/routes.js",
+  "adapters/buct/selectors.js", "adapters/buct/worker.js"
 ];
 
 function packExtension(source) {
@@ -26,6 +29,19 @@ function packExtension(source) {
   for (const reference of references) {
     if (typeof reference !== "string" || !Object.hasOwn(files, reference)) {
       throw new Error(`Manifest references a file outside the release allowlist: ${reference}`);
+    }
+  }
+
+  // The classic worker only uses literal imports. Check their paths relative to its entry.
+  const workerPath = manifest.background.service_worker;
+  const imports = files[workerPath].toString("utf8").matchAll(/\bimportScripts\s*\(([^)]*)\)/g);
+  for (const [, argumentsList] of imports) {
+    for (const argument of argumentsList.split(",")) {
+      const literal = argument.trim().match(/^["']([a-zA-Z0-9_./-]+)["']$/)?.[1];
+      const reference = literal && path.posix.join(path.posix.dirname(workerPath), literal);
+      if (!reference || literal.startsWith("/") || !Object.hasOwn(files, reference)) {
+        throw new Error(`Worker imports a file outside the release allowlist: ${argument.trim()}`);
+      }
     }
   }
 

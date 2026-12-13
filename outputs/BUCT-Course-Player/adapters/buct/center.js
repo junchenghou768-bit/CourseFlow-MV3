@@ -5,8 +5,11 @@
   if (route?.type !== "center" || globalThis.buctCourseCenter) return;
   globalThis.buctCourseCenter = true;
   const { center: dom, labels, text, findOne, availableLink } = globalThis.buctDom;
-  const task = globalThis.buctTaskState;
-  const actionDelay = task.actionDelay();
+  const task = globalThis.courseFlowTask;
+  const navigationPolicy = globalThis.buctNavigation;
+  const pageKey = navigationPolicy.pageKey(route);
+  const interaction = globalThis.courseFlowInteraction;
+  const actionDelay = interaction.actionDelay();
 
   const SCAN_LIMIT = 12_000;
   const OPEN_LIMIT = 18_000;
@@ -52,7 +55,7 @@
     return {
       view: "center", course: labels.courseCenter, episode: state?.center?.target?.name ?? draft?.name ?? "必修课件",
       ready: ready && attached, completed: ready ? complete : null, remaining: ready ? cards.length - complete : null,
-      skipped: task.countSkipped(state, route, ready ? skipped : undefined),
+      skipped: task.countSkipped(state, pageKey, ready ? skipped : undefined),
       rates: [], mode: state?.mode ?? (draft ? "paused" : "idle"), error: state?.error ?? "",
       restUntil: task.restUntil(state), phase: state?.phase?.kind,
       detail: draft && !state ? "可从网页最新完成状态恢复" : "按必读课件完成数核验课程"
@@ -109,12 +112,12 @@
   }
 
   async function launch(card) {
-    if (!task.inView(card.start)) card.start.scrollIntoView?.({ block: "center", inline: "nearest" });
+    if (!interaction.inView(card.start)) card.start.scrollIntoView?.({ block: "center", inline: "nearest" });
     if (!await actionDelay.wait() || !allow() || state?.mode !== "running" || task.restUntil(state)) return;
     const latest = scan();
     if (!latest.ready || !latest.cards.some((candidate) => candidate.start === card.start &&
         candidate.catalog.url === state.phase.href && candidate.completed < candidate.required) ||
-        !task.inView(card.start)) {
+        !interaction.inView(card.start)) {
       if (Date.now() >= opening.availableUntil) await block("开始学习按钮不可用或已被遮挡。请检查网页后重试。");
       else schedule();
       return;
@@ -162,7 +165,7 @@
       else schedule(scanUntil - Date.now());
       return;
     }
-    state = await task.persistSkips(state, route, skipped);
+    state = await task.persistSkips(state, pageKey, skipped);
     if (!allow()) return;
     if (phase?.kind === "centerOpen") {
       if (opening?.deadline) {
@@ -189,7 +192,7 @@
       } else if (course.completed === course.required) {
         await save("running", { kind: "centerReady", verified: true, hasNext: Boolean(nextCourse(cards)) }, "已返回课程中心并核验本门课",
           course.name + " · 必读课件 " + course.completed + "/" + course.required);
-      } else if (task.catalogHasSkips(state)) {
+      } else if (navigationPolicy.catalogHasSkips(state)) {
         await save("running", { kind: "centerReady", deferLesson: previous.lesson },
           "本门课有跳过项待核对", course.name + " · 继续扫描其他课程");
       } else {
@@ -205,7 +208,7 @@
       return;
     }
     const next = nextCourse(cards);
-    const pending = task.countSkipped(state, route, skipped);
+    const pending = task.countSkipped(state, pageKey, skipped);
     if (next) await open(next);
     else if (pending) await block(`本轮还有 ${pending} 项已跳过，待人工核对。`);
     else await save("finished", null, "课程中心的必读课件全部核验完成", "已核对本页 " + cards.length + " 门课程");

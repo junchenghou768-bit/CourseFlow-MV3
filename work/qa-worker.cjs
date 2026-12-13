@@ -3,7 +3,7 @@ const fs = require("node:fs");
 const vm = require("node:vm");
 const assert = require("node:assert/strict");
 const script = fs.readFileSync("outputs/BUCT-Course-Player/background.js", "utf8");
-const routes = fs.readFileSync("outputs/BUCT-Course-Player/routes.js", "utf8");
+const manifest = JSON.parse(fs.readFileSync("outputs/BUCT-Course-Player/manifest.json", "utf8"));
 const persisted = {};
 const badges = new Map();
 const tab = { id: 8, url: "https://jjfz.buct.edu.cn/jjfz/play?v_id=9&r_id=11&r=video&stg=1" };
@@ -19,6 +19,7 @@ function boot() {
   const chrome = {
     runtime: {
       id: "test",
+      getManifest: () => manifest,
       getURL: (file) => "chrome-extension://test/" + file,
       onMessage: { addListener(fn) { receive = fn; } },
       onStartup: { addListener() {} }
@@ -48,7 +49,11 @@ function boot() {
     }
   };
   const context = vm.createContext({ chrome, URL, console });
-  context.importScripts = () => vm.runInContext(routes, context);
+  context.importScripts = (...files) => {
+    for (const file of files) {
+      vm.runInContext(fs.readFileSync("outputs/BUCT-Course-Player/" + file, "utf8"), context, { filename: file });
+    }
+  };
   vm.runInContext(script, context);
   function request(message, sender) {
     return new Promise((resolve) => {

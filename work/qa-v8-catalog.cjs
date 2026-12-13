@@ -4,7 +4,10 @@ const vm = require("node:vm");
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const root = "outputs/BUCT-Course-Player/";
-const scripts = ["selectors.js", "routes.js", "task-state.js", "diagnostics.js", "catalog.js"].map((file) => fs.readFileSync(root + file, "utf8"));
+const scripts = [
+  "core/interaction.js", "core/diagnostics.js", "adapters/buct/selectors.js", "adapters/buct/routes.js",
+  "adapters/buct/navigation.js", "core/task-state.js", "adapters/buct/diagnostics.js", "adapters/buct/catalog.js"
+].map((file) => fs.readFileSync(root + file, "utf8"));
 const origin = "https://jjfz.buct.edu.cn";
 const directory = origin + "/jjfz/lesson/video?lesson_id=657&required=1&stg=69";
 const allDirectory = directory.replace("&required=1", "");

@@ -2,15 +2,17 @@
 
 (() => {
   const platform = globalThis.buctPlatform;
-  const sampleProgress = globalThis.buctSampleProgress;
+  const sampleProgress = globalThis.courseFlowSampleProgress;
   const CheckpointHandler = globalThis.LongVideoCheckpointHandler;
-  const watchdog = globalThis.buctPlaybackWatchdog;
+  const watchdog = globalThis.courseFlowWatchdog;
   if (!platform || !sampleProgress || !CheckpointHandler || !watchdog || globalThis.buctCoursePlayerV7) return;
   globalThis.buctCoursePlayerV7 = true;
   const { player: dom, labels, availableLink } = globalThis.buctDom;
-  const task = globalThis.buctTaskState;
+  const task = globalThis.courseFlowTask;
   const diagnostics = globalThis.buctDiagnostics;
-  const actionDelay = task.actionDelay();
+  const actionDelay = globalThis.courseFlowInteraction.actionDelay();
+  const mediaControls = globalThis.courseFlowMedia;
+  const mute = mediaControls.createMute();
 
   const TIMEOUT = 40_000;
   const PLAY_TIMEOUT = 12_000;
@@ -24,7 +26,7 @@
   const watchedDescendants = [dom.watchedDescendants, dom.dialogs].join(", ");
   const documentStarted = Date.now();
   const checkpoints = new CheckpointHandler();
-  const watchdogClock = watchdog.create();
+  const recovery = watchdog.monitor(schedule);
   const playbackInputs = [dom.frameVideo, dom.playOverlay, dom.playBar].join(", ");
   const openedBookmarks = new WeakSet();
   const mediaEvents = ["play", "playing", "pause", "ended", "loadstart", "loadedmetadata",
@@ -52,14 +54,11 @@
   let queued = Promise.resolve();
   let scanTimer;
   let deadlineTimer;
-  let watchdogTimer;
   let buffering = false;
   let userPaused = false;
   let pauseIntentUntil = -Infinity;
   let recoveryReloadNeeded = false;
   let recoveryFromThisDocument = false;
-  let mutedPlayback = true;
-  let muteRevision = 0;
   let pendingSwitch;
   let pendingFinish;
   let pendingCheckpoint;
@@ -122,12 +121,12 @@
   }
 
   async function attach() {
-    const requested = muteRevision;
+    const requested = mute.revision();
     const result = await chrome.runtime.sendMessage({ type: "attach", hidden: document.hidden });
     if (!result || result.error) throw new Error(result?.error || "后台未返回课程接入状态。");
     state = result.state;
     attached = true;
-    if (muteRevision === requested && typeof result.mutedPlayback === "boolean") mutedPlayback = result.mutedPlayback;
+    mute.restore(result.mutedPlayback, requested);
     showNotice();
   }
 
@@ -201,9 +200,9 @@
     if (event.type === "timeupdate" && playedOnPage) return;
     if (["waiting", "stalled"].includes(event.type) && !buffering) {
       buffering = true;
-      if (playedOnPage) suspendWatchdog();
+      if (playedOnPage) recovery.pause();
     }
-    if (event.type === "error" && playedOnPage && video.error?.code === MEDIA_ERR_NETWORK) suspendWatchdog();
+    if (event.type === "error" && playedOnPage && video.error?.code === MEDIA_ERR_NETWORK) recovery.pause();
     if (event.type === "playing") {
       userPaused = false;
       buffering = false;
@@ -223,9 +222,9 @@
       // Only an observed buffering pause is actionable without a user action.
       const networkFailure = video.error?.code === MEDIA_ERR_NETWORK;
       userPaused = trustedPause || (!networkFailure && (!buffering || !mediaLoading()));
-      if (userPaused) suspendWatchdog();
+      if (userPaused) recovery.pause();
     }
-    if (["ended", "seeking", "emptied"].includes(event.type)) suspendWatchdog();
+    if (["ended", "seeking", "emptied"].includes(event.type)) recovery.pause();
     if (["seeking", "pause"].includes(event.type)) progressSample = null;
     if (event.type === "emptied") {
       playedOnPage = false;
@@ -246,7 +245,7 @@
     }
     for (const event of mediaEvents) video?.removeEventListener(event, mediaChanged);
     video = next;
-    suspendWatchdog();
+    recovery.pause();
     buffering = false;
     playedOnPage = false;
     endedOnPage = false;
@@ -260,7 +259,7 @@
   }
 
   function applyPlaybackMute() {
-    if (video && !video.muted && mutedPlayback && state?.mode === "running" && !inactive) video.muted = true;
+    mute.apply(video, state?.mode === "running" && !inactive);
   }
 
   function allowAction() {
@@ -520,20 +519,6 @@
     return { module: "播放启动", detail: message + " · " + mediaEvidence() };
   }
 
-  function suspendWatchdog() {
-    clearTimeout(watchdogTimer);
-    watchdogTimer = undefined;
-    watchdogClock.reset();
-  }
-
-  function scheduleWatchdog(delay = watchdog.interval) {
-    if (watchdogTimer !== undefined) return;
-    watchdogTimer = setTimeout(() => {
-      watchdogTimer = undefined;
-      schedule();
-    }, delay);
-  }
-
   function canRecover(episode) {
     if (!allowAction() || userPaused || pageDialog() || video?.seeking || video?.ended || video !== platform.media()) return false;
     const list = playlist();
@@ -550,14 +535,13 @@
     await save("running", phase, "", "save", "看门狗发现播放停滞", recoveryEvidence(), { module: "播放看门狗" });
     playedOnPage = false;
     progressSample = null;
-    suspendWatchdog();
+    recovery.pause();
     if (!canRecover(episode)) return;
     const control = video?.paused && platform.playControl();
     if (control) await clickRecoveryControl(control);
     else await record("看门狗等待播放器响应", "没有可安全触发的播放按钮，保持当前播放状态", { module: "播放看门狗" });
     if (canRecover(episode)) {
-      watchdogClock.sample(performance.now(), 0);
-      scheduleWatchdog();
+      recovery.sample(performance.now(), 0);
     }
   }
 
@@ -575,7 +559,7 @@
   async function reloadForRecovery(phase) {
     await save("running", { ...phase, step: "reload", position: video?.currentTime ?? phase.position }, "", "save",
       "看门狗记录现场并准备刷新", recoveryEvidence(), { module: "播放看门狗" });
-    suspendWatchdog();
+    recovery.pause();
     progressSample = null;
     recoveryReloadNeeded = true;
     recoveryFromThisDocument = true;
@@ -585,12 +569,11 @@
   async function requestRecoveryReload(episode) {
     if (!canRecover(episode)) return;
     recoveryReloadNeeded = false;
-    watchdogClock.sample(performance.now(), 0);
-    scheduleWatchdog();
+    recovery.sample(performance.now(), 0);
     try {
       location.reload();
     } catch {
-      suspendWatchdog();
+      recovery.pause();
       await block("刷新播放页失败。请手动刷新后点击恢复。", false, state.phase,
         { module: "播放看门狗", detail: recoveryEvidence() });
     }
@@ -611,11 +594,10 @@
         return;
       }
       if (video && !video.error && await confirmPlayback(list, "看门狗核验自愈")) {
-        suspendWatchdog();
+        recovery.pause();
         await record("看门狗确认播放已恢复", recoveryEvidence(), { module: "播放看门狗" });
         if (canRecover(episode)) {
-          watchdogClock.sample(performance.now(), video.currentTime);
-          scheduleWatchdog();
+          recovery.sample(performance.now(), video.currentTime);
         }
         return;
       }
@@ -628,23 +610,21 @@
       }
     }
 
-    const observation = watchdogClock.sample(performance.now(), recovering ? 0 : video?.currentTime);
-    if (!recovering && observation.stalledFor >= watchdog.stallLimit) {
+    const next = recovery.sample(performance.now(), video?.currentTime, recovering ? phase.step ?? "unknown" : null, LOAD_TIMEOUT);
+    if (next === "restart") {
       await startWatchdogRecovery(episode, video.currentTime);
-    } else if (phase?.step === "restart" && observation.stalledFor >= watchdog.interval) {
+    } else if (next === "reload") {
       await reloadForRecovery(phase);
-    } else if (phase?.step === "reload" && observation.stalledFor >= LOAD_TIMEOUT) {
-      suspendWatchdog();
+    } else if (next === "block") {
+      recovery.pause();
       await block("播放器经原生恢复和页面刷新后仍未确认播放。请检查网络或播放器后点击恢复。", false,
         phase, { module: "播放看门狗", detail: recoveryEvidence() });
-    } else {
-      scheduleWatchdog(observation.nextIn);
     }
   }
 
   async function confirmPlayback(list, origin) {
     progressSample = sampleProgress(progressSample, video, performance.now());
-    if (!progressSample || progressSample.advances < 2 || progressSample.time - progressSample.from < 0.38) {
+    if (!mediaControls.confirmed(progressSample)) {
       return false;
     }
     const range = progressSample.from.toFixed(2) + " → " + progressSample.time.toFixed(2) + " 秒";
@@ -751,11 +731,11 @@
     syncObservers();
     updateMedia();
     if (inactive || holdRequested) {
-      suspendWatchdog();
+      recovery.pause();
       return;
     }
     const dialog = pageDialog();
-    if (!allowAction() || dialog || userPaused || video?.seeking || video?.ended) suspendWatchdog();
+    if (!allowAction() || dialog || userPaused || video?.seeking || video?.ended) recovery.pause();
     const handleCheckpoint = dialog?.kind === "checkpoint" && (legacyCheckpoint() ||
       (state?.mode === "blocked" && state.phase?.kind === "manualPlay"));
     if (observesManualPlayback() && !handleCheckpoint) {
@@ -911,7 +891,7 @@
         action === "start" ? "start" : "save", action === "start" ? "用户启动" : "用户恢复");
       holdRequested = false;
       pendingSwitch = undefined;
-      suspendWatchdog();
+      recovery.pause();
       userPaused = false;
       buffering = false;
       pauseIntentUntil = -Infinity;
@@ -934,11 +914,7 @@
   chrome.runtime.onMessage.addListener((message, sender, respond) => {
     if (sender.id !== chrome.runtime.id) return false;
     if (message?.type === "setMutedPlayback" && typeof message.enabled === "boolean") {
-      muteRevision++;
-      mutedPlayback = message.enabled;
-      const currentVideo = platform.media();
-      if (currentVideo) currentVideo.muted = mutedPlayback;
-      respond({ applied: Boolean(currentVideo) });
+      respond({ applied: mute.set(platform.media(), message.enabled) });
       return false;
     }
     if (message?.type === "healthCheck") {
@@ -952,7 +928,7 @@
     if (["pause", "stop"].includes(message.action)) {
       holdRequested = true;
       actionDelay.cancel();
-      suspendWatchdog();
+      recovery.pause();
     }
     enqueue(() => command(message.action))
       .then(respond, (error) => respond({ error: error.message, status: status() }));
@@ -967,7 +943,7 @@
         !event.target?.closest?.("input, textarea, select, [contenteditable]"));
     if (nativeControl || keyboardPause) {
       pauseIntentUntil = performance.now() + 1_500;
-      suspendWatchdog();
+      recovery.pause();
       schedule();
     }
   }
@@ -996,7 +972,7 @@
 
   const observer = new MutationObserver((changes) => {
     if (!changes.some(isRelevantMutation)) return;
-    if (watchdogTimer !== undefined && pageDialog()) suspendWatchdog();
+    if (recovery.pending() && pageDialog()) recovery.pause();
     schedule();
   });
 
@@ -1028,7 +1004,7 @@
   syncObservers();
   document.addEventListener("visibilitychange", () => {
     if (document.hidden) actionDelay.cancel();
-    suspendWatchdog();
+    recovery.pause();
     if (state?.mode === "running") task.sendVisibility(document.hidden);
     schedule();
   });
@@ -1037,7 +1013,7 @@
     inactive = true;
     actionDelay.cancel();
     clearTimeout(deadlineTimer);
-    suspendWatchdog();
+    recovery.pause();
   });
   window.addEventListener("pageshow", (event) => {
     if (event.persisted) {

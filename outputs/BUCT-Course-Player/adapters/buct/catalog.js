@@ -5,7 +5,9 @@
   if (route?.type !== "catalog" || globalThis.buctCatalogPlayer) return;
   globalThis.buctCatalogPlayer = true;
   const { catalog: dom, labels, text, findOne, availableLink } = globalThis.buctDom;
-  const task = globalThis.buctTaskState;
+  const task = globalThis.courseFlowTask;
+  const navigationPolicy = globalThis.buctNavigation;
+  const pageKey = navigationPolicy.pageKey(route);
 
   const LIMIT = 20_000;
   const started = Date.now();
@@ -65,7 +67,7 @@
       episode: [state?.center?.target?.name, (route.required ? labels.required : "全部") + " · 第 " + route.page + " 页"]
         .filter(Boolean).join(" · "),
       completed: ready ? completed : null, remaining: ready ? cards.length - completed : null,
-      skipped: task.countSkipped(state, route, ready && (!state?.center || route.required) ? skipped : undefined),
+      skipped: task.countSkipped(state, pageKey, ready && (!state?.center || route.required) ? skipped : undefined),
       rates: [], mode: state?.mode ?? "idle", error: state?.error ?? "",
       restUntil: task.restUntil(state), phase: state?.phase?.kind,
       detail: "按目录顺序选择未完成课程"
@@ -167,7 +169,7 @@
       await block("课程中心和必修目录显示的课件数量或标签不一致。请核对后恢复。");
       return;
     }
-    state = await task.persistSkips(state, route, list.skipped);
+    state = await task.persistSkips(state, pageKey, list.skipped);
     if (inactive || hold || document.hidden) return;
     if (state.phase?.kind === "catalogOpen") {
       const previous = state.catalog.target;
@@ -201,7 +203,7 @@
       const href = globalThis.buctRoutes.directoryUrl(route, route.page + 1);
       await navigate({ kind: "catalogPage", href }, "已选定同目录下一页", "第 " + (route.page + 1) + " 页");
     } else if (state.center) {
-      const review = task.catalogHasSkips(state);
+      const review = navigationPolicy.catalogHasSkips(state);
       await navigate({ kind: "centerReturn", href: state.center.url },
         review ? "本门课件有跳过项，返回课程中心" : "本门课件已核验，返回课程中心复核", state.center.target.name);
     } else if (task.countSkipped(state)) {

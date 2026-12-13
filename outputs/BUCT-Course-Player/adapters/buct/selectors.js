@@ -1,21 +1,7 @@
 "use strict";
 
 globalThis.buctDom = (() => {
-  function text(element) {
-    return (element?.textContent ?? "").replace(/\s+/g, " ").trim();
-  }
-
-  // A matching tier owns the result. An ambiguous tier must not select an action.
-  function findOne(root, { primary, alternate = [], byText }) {
-    if (!root) return null;
-    for (const selector of [primary, ...alternate]) {
-      const matches = root.querySelectorAll(selector);
-      if (matches.length) return matches.length === 1 ? matches[0] : null;
-    }
-    if (!byText) return null;
-    const matches = [...root.querySelectorAll(byText.within)].filter((node) => text(node) === byText.equals);
-    return matches.length === 1 ? matches[0] : null;
-  }
+  const { text, findOne, availableLink } = globalThis.courseFlowInteraction;
 
   const labels = Object.freeze({
     courseCenter: "课程中心",
@@ -109,10 +95,6 @@ globalThis.buctDom = (() => {
     watchedNodes: "video, iframe, #player, .vlist, xg-start, xg-icon.xgplayer-play",
     watchedDescendants: "video, iframe, #player, .vlist"
   });
-
-  function availableLink(link) {
-    return Boolean(link && !link.closest?.("[disabled], [aria-disabled='true'], [inert], [hidden], .disabled"));
-  }
 
   return Object.freeze({ text, findOne, availableLink, labels, center, catalog, player });
 })();

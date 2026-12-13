@@ -11,8 +11,30 @@ const { packExtension } = require("../scripts/build.cjs");
 
 const source = path.resolve("outputs/BUCT-Course-Player");
 const expectedFiles = [
-  "alerts.js", "assets/notification.png", "background.js", "catalog.js", "center.js", "checkpoint.js", "content.js", "diagnostics.js", "manifest.json",
-  "platform.js", "popup.css", "popup.html", "popup.js", "progress.js", "routes.js", "selectors.js", "task-state.js", "watchdog.js"
+  "adapters/buct/catalog.js",
+  "adapters/buct/center.js",
+  "adapters/buct/checkpoint.js",
+  "adapters/buct/content.js",
+  "adapters/buct/diagnostics.js",
+  "adapters/buct/navigation.js",
+  "adapters/buct/platform.js",
+  "adapters/buct/routes.js",
+  "adapters/buct/selectors.js",
+  "adapters/buct/worker.js",
+  "assets/notification.png",
+  "background.js",
+  "core/alerts.js",
+  "core/diagnostics.js",
+  "core/interaction.js",
+  "core/media.js",
+  "core/progress.js",
+  "core/session.js",
+  "core/task-state.js",
+  "core/watchdog.js",
+  "manifest.json",
+  "popup.css",
+  "popup.html",
+  "popup.js"
 ];
 
 function fixture(t) {
@@ -63,7 +85,7 @@ test("build rejects missing runtime files and unexpected manifest dependencies",
   assert.throws(() => packExtension(directory), /outside the release allowlist.*work\/hidden\.js/);
 
   fs.copyFileSync(path.join(source, "manifest.json"), manifestPath);
-  fs.unlinkSync(path.join(directory, "selectors.js"));
+  fs.unlinkSync(path.join(directory, "adapters/buct/selectors.js"));
   assert.throws(() => packExtension(directory), { code: "ENOENT" });
 });
 
@@ -74,4 +96,11 @@ test("build rejects a popup with an undeclared external or local asset", (t) => 
     fs.writeFileSync(popup, `<script src = "${reference}"></script>`);
     assert.throws(() => packExtension(directory), /Popup references a file outside the release allowlist/);
   }
+});
+
+test("build rejects an unpackaged worker script import", (t) => {
+  const directory = fixture(t);
+  const worker = path.join(directory, "background.js");
+  fs.appendFileSync(worker, '\nimportScripts("core/not-packaged.js");\n');
+  assert.throws(() => packExtension(directory), /Worker imports a file outside the release allowlist/);
 });

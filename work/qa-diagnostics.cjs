@@ -6,7 +6,8 @@ const vm = require("node:vm");
 const test = require("node:test");
 
 const context = vm.createContext({});
-vm.runInContext(fs.readFileSync("outputs/BUCT-Course-Player/diagnostics.js", "utf8"), context);
+vm.runInContext(fs.readFileSync("outputs/BUCT-Course-Player/core/diagnostics.js", "utf8"), context);
+vm.runInContext(fs.readFileSync("outputs/BUCT-Course-Player/adapters/buct/diagnostics.js", "utf8"), context);
 const { snapshot, appendTrace, exportBundle } = context.buctDiagnostics;
 
 test("a snapshot contains only bounded diagnostics and no identity, HTML, query or credentials", () => {

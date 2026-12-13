@@ -3,8 +3,8 @@ const fs = require("node:fs");
 const vm = require("node:vm");
 const assert = require("node:assert/strict");
 const test = require("node:test");
-const SRC = fs.readFileSync("outputs/BUCT-Course-Player/platform.js", "utf8");
-const SELECTORS = fs.readFileSync("outputs/BUCT-Course-Player/selectors.js", "utf8");
+const SRC = fs.readFileSync("outputs/BUCT-Course-Player/adapters/buct/platform.js", "utf8");
+const SELECTORS = fs.readFileSync("outputs/BUCT-Course-Player/adapters/buct/selectors.js", "utf8");
 const BASE = "https://jjfz.buct.edu.cn/jjfz/play?v_id=9&r=video&pg=1&stg=69";
 function fixture(params, { active = [11], title = "本地测试 上", missingRow = false, duplicate = false } = {}) {
   const rows = [11, duplicate ? 11 : 12, 13].map((id, index) => ({
@@ -23,6 +23,7 @@ function fixture(params, { active = [11], title = "本地测试 上", missingRow
       querySelector: (selector) => ({ textContent: selector === "#curTitle" ? title : "共 3 集" })
     }
   });
+  vm.runInContext(fs.readFileSync("outputs/BUCT-Course-Player/core/interaction.js", "utf8"), context);
   vm.runInContext(SELECTORS, context);
   vm.runInContext(SRC, context);
   return context.buctPlatform.playlist();

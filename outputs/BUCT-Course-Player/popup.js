@@ -222,7 +222,7 @@ async function saveWebhook(event) {
   const button = element("webhook-save");
   const status = element("webhook-status");
   const value = input.value.trim();
-  const target = globalThis.buctAlerts.endpoint(value);
+  const target = globalThis.courseFlowAlerts.endpoint(value);
   if (value && !target) {
     status.textContent = "请输入有效的 HTTPS 地址。";
     return;

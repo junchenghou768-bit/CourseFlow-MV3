@@ -3,18 +3,48 @@
   "name": "北化课程连续播放助手",
   "version": "9.0.0",
   "description": "在北化培训平台的课程中心、必修课件和分讲之间顺序连播并核验完成状态。",
-  "permissions": ["storage", "scripting", "alarms", "notifications"],
-  "host_permissions": ["https://jjfz.buct.edu.cn/*"],
-  "optional_host_permissions": ["https://*/*"],
-  "background": { "service_worker": "background.js" },
+  "permissions": [
+    "storage",
+    "scripting",
+    "alarms",
+    "notifications"
+  ],
+  "host_permissions": [
+    "https://jjfz.buct.edu.cn/*"
+  ],
+  "optional_host_permissions": [
+    "https://*/*"
+  ],
+  "background": {
+    "service_worker": "background.js"
+  },
   "action": {
     "default_title": "北化课程连续播放助手",
     "default_popup": "popup.html"
   },
   "content_scripts": [
     {
-      "matches": ["https://jjfz.buct.edu.cn/jjfz/play*", "https://jjfz.buct.edu.cn/jjfz/lesson*"],
-      "js": ["selectors.js", "routes.js", "task-state.js", "diagnostics.js", "checkpoint.js", "platform.js", "progress.js", "watchdog.js", "content.js", "catalog.js", "center.js"],
+      "matches": [
+        "https://jjfz.buct.edu.cn/jjfz/play*",
+        "https://jjfz.buct.edu.cn/jjfz/lesson*"
+      ],
+      "js": [
+        "core/interaction.js",
+        "core/task-state.js",
+        "core/diagnostics.js",
+        "core/progress.js",
+        "core/watchdog.js",
+        "core/media.js",
+        "adapters/buct/selectors.js",
+        "adapters/buct/routes.js",
+        "adapters/buct/navigation.js",
+        "adapters/buct/diagnostics.js",
+        "adapters/buct/checkpoint.js",
+        "adapters/buct/platform.js",
+        "adapters/buct/content.js",
+        "adapters/buct/catalog.js",
+        "adapters/buct/center.js"
+      ],
       "run_at": "document_idle"
     }
   ],

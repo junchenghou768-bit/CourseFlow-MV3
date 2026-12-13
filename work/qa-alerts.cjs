@@ -6,7 +6,7 @@ const vm = require("node:vm");
 const test = require("node:test");
 const { boot, persisted, content, popup } = require("./qa-v8-worker.cjs");
 
-const source = fs.readFileSync("outputs/BUCT-Course-Player/alerts.js", "utf8");
+const source = fs.readFileSync("outputs/BUCT-Course-Player/core/alerts.js", "utf8");
 const drain = () => new Promise(setImmediate);
 const player = content("A");
 
@@ -96,7 +96,7 @@ test("a pending and failed webhook leaves the task responsive and logs a privacy
 test("webhook validation requests exactly one host and restricts sending to authorized HTTPS endpoints", async () => {
   const context = vm.createContext({ URL });
   vm.runInContext(source, context);
-  const { endpoint } = context.buctAlerts;
+  const { endpoint } = context.courseFlowAlerts;
   for (const value of ["http://example.org/", "https://*/", "https://user:pass@example.org/", "https://example.org/#ref", "https:example.org"]) {
     assert.equal(endpoint(value), null);
   }
@@ -132,7 +132,7 @@ test("the webhook deadline aborts the request and reports only the timeout categ
       signal.addEventListener("abort", () => reject(new Error("PRIVATE_TOKEN")));
     }) });
   vm.runInContext(source, context);
-  const result = context.buctAlerts.postWebhook({ url: "https://example.org/hooks" }, "hidden");
+  const result = context.courseFlowAlerts.postWebhook({ url: "https://example.org/hooks" }, "hidden");
   timeout();
   assert.equal(await result, "Webhook 发送超时。");
 });

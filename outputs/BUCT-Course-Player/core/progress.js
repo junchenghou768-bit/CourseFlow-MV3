@@ -1,7 +1,7 @@
 "use strict";
 
 // Advance only on consecutive, plausible media-clock samples.
-globalThis.buctSampleProgress = (sample, media, now) => {
+globalThis.courseFlowSampleProgress = (sample, media, now) => {
   const { currentTime, playbackRate, paused, seeking, ended, readyState } = media;
   if (paused || seeking || ended || readyState < 2 || !Number.isFinite(currentTime)) return null;
   const initial = { from: currentTime, time: currentTime, start: now, now, advances: 0 };

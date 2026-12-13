@@ -5,8 +5,8 @@ const assert = require("node:assert/strict");
 const test = require("node:test");
 
 const context = vm.createContext({});
-vm.runInContext(fs.readFileSync("outputs/BUCT-Course-Player/progress.js", "utf8"), context);
-const step = context.buctSampleProgress;
+vm.runInContext(fs.readFileSync("outputs/BUCT-Course-Player/core/progress.js", "utf8"), context);
+const step = context.courseFlowSampleProgress;
 const media = (currentTime, flags = {}) => ({
   currentTime, paused: false, seeking: false, ended: false, readyState: 4, playbackRate: 1, ...flags
 });

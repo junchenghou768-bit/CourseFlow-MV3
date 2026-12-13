@@ -61,11 +61,11 @@ npm run build
 
 `npm test` 运行当前支持的回归测试与后台回归。`work/` 里保留早期测试夹具供历史查阅。构建按运行文件清单打包，ZIP 根目录包含 `manifest.json`，`dist/` 中同时生成同名 `.zip.sha256` 校验文件。`fflate` 只供构建和包校验使用，安装的扩展里没有第三方运行库。
 
-站点选择器和识别文案集中在 `selectors.js`。课程入口依次使用当前选择器、备选结构和限定区域内的精确文字，结果仍须匹配原课程及培训阶段。同一级命中多个按钮时暂不执行。完成标记、普通结束提示及长视频继续提示保留原先的结构校验。
+站点选择器和识别文案集中在 `adapters/buct/selectors.js`。课程入口依次使用当前选择器、备选结构和限定区域内的精确文字，结果仍须匹配原课程及培训阶段。同一级命中多个按钮时暂不执行。完成标记、普通结束提示及长视频继续提示保留原先的结构校验。
 
 `storage` 用于在浏览器本地保存当前标签页的模式与确认、切换阶段。播放进度每次从网页读取。Service Worker 休眠后可以重新读取阶段。同一 Chrome 会话内刷新会恢复运行模式，暂停和停止状态也会保留。课程中心任务在关闭课程标签页或重启 Chrome 后保留一份本地草稿。回到同一课程中心点「恢复」后，会先按网页当前计数重新选课。单独从目录或播放页启动的任务在关闭标签页后需重新启动。
 
-`scripting` 配合仅针对 `https://jjfz.buct.edu.cn/*` 的站点权限，负责从工具栏连接已经打开的课程页。后台核对 `/jjfz/lesson` 课程中心、`/jjfz/lesson/video` 精品课程目录和 `/jjfz/play` 播放页，普通刷新由 Manifest 自动注入。`center.js` 负责课件计数和课程间导航，`catalog.js` 负责课件卡片和分页，`routes.js` 核对站点、目录、筛选条件与分页。
+`scripting` 配合仅针对 `https://jjfz.buct.edu.cn/*` 的站点权限，负责从工具栏连接已经打开的课程页。北化适配器核对 `/jjfz/lesson` 课程中心、`/jjfz/lesson/video` 精品课程目录和 `/jjfz/play` 播放页。普通刷新由 Manifest 自动注入，后台的补注入沿用同一份脚本清单。
 
 V8.0.3 为运行中的任务使用 `alarms` 权限，每分钟请求绑定页面巡检。页面看门狗按 15 秒间隔观察已经起播的分集，连续观察到 60 秒无推进才进入自愈。在页面可见、没有弹窗且没有手动暂停时计时。对暂停来源无法判断的网页暂停，保留现状，等待本人继续。
 
@@ -75,7 +75,7 @@ V8.0.3 为运行中的任务使用 `alarms` 权限，每分钟请求绑定页面
 
 扩展检测到新分集后先观察原生播放器。若初始等待结束而播放器仍暂停，扩展点击一个实际可点的原生播放控件。只有连续采到至少两次符合播放速率的进度增长，且累计增长达到 0.38 秒，才记录播放成功并显示「已确认播放进度增长」。 [HTMLMediaElement 的进度事件](https://developer.mozilla.org/en-US/docs/Web/API/HTMLMediaElement/timeupdate_event)
 
-培训模块适配接口在 `platform.js`。它提供播放列表、播放器、原生控件、弹窗和倍速菜单读取方法。`checkpoint.js` 里的 `LongVideoCheckpointHandler` 识别具体对话结构，并限制每个弹窗按钮只尝试一次。`content.js` 管理状态和动作，`progress.js` 独立核验媒体时钟，`background.js` 保存阶段并记录日志。同源框架由顶层脚本观察，无法访问的框架会停在提示状态。 [iframe 文档访问规则](https://developer.mozilla.org/en-US/docs/Web/API/HTMLIFrameElement/contentDocument)
+`core/` 提供会话、媒体时钟、看门狗、静音、通知和脱敏诊断。`background.js` 将核心与 `adapters/buct/` 的路由、会话范围和草稿规则连接。北化的 `platform.js` 读取播放列表、播放器和弹窗，`checkpoint.js` 限制每个普通暂停提示按钮只尝试一次。`center.js` 负责课件计数和跨课导航，`catalog.js` 负责课件及分页。同源框架由原有顶层脚本观察，无法访问的框架会停在提示状态。原 v9.0.0 的本地设置、日志和课程中心草稿沿用原有键。 [iframe 文档访问规则](https://developer.mozilla.org/en-US/docs/Web/API/HTMLIFrameElement/contentDocument)
 
 ## 验收
 

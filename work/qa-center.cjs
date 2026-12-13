@@ -5,7 +5,10 @@ const vm = require("node:vm");
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const project = "outputs/BUCT-Course-Player/";
-const scripts = ["selectors.js", "routes.js", "task-state.js", "diagnostics.js", "center.js"].map((name) => fs.readFileSync(project + name, "utf8"));
+const scripts = [
+  "core/interaction.js", "core/diagnostics.js", "adapters/buct/selectors.js", "adapters/buct/routes.js",
+  "adapters/buct/navigation.js", "core/task-state.js", "adapters/buct/diagnostics.js", "adapters/buct/center.js"
+].map((name) => fs.readFileSync(project + name, "utf8"));
 const origin = "https://jjfz.buct.edu.cn";
 const url = origin + "/jjfz/lesson?stg=69";
 const catalog = (id) => "/jjfz/lesson/video?lesson_id=" + id + "&stg=69";
@@ -86,7 +89,7 @@ function fixture(courses, { initial = null, draft = null, now = 100, actionDelay
         let target = state?.center?.target ?? null;
         const phase = message.state.phase;
         const rest = phase?.verified && restSettings
-          ? context.buctTaskState.afterCourse(state, restSettings, phase.hasNext, time, () => 0)
+          ? context.courseFlowTask.afterCourse(state, restSettings, phase.hasNext, time, () => 0)
           : { coursesSinceRest: state?.coursesSinceRest, restUntil: message.state.mode === "running" ? state?.restUntil : null };
         let deferred = phase?.resetReview ? [] : state?.center?.deferred ?? [];
         if (phase?.deferLesson) deferred = [...deferred, phase.deferLesson];
@@ -101,9 +104,9 @@ function fixture(courses, { initial = null, draft = null, now = 100, actionDelay
       } } }
   });
   for (const script of scripts.slice(0, -1)) vm.runInContext(script, context);
-  const task = context.buctTaskState;
-  context.buctTaskState = { ...task, inView: (element) => !element.covered,
-    actionDelay: () => task.actionDelay((_, __, signal) => task.humanDelay(actionDelayMs, actionDelayMs, signal)) };
+  const interaction = context.courseFlowInteraction;
+  context.courseFlowInteraction = { ...interaction, inView: (element) => !element.covered,
+    actionDelay: () => interaction.actionDelay((_, __, signal) => interaction.humanDelay(actionDelayMs, actionDelayMs, signal)) };
   vm.runInContext(scripts.at(-1), context);
   return { clicks, events, snapshots, state: () => state, now: () => time, routes: context.buctRoutes,
     link,

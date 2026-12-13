@@ -2,12 +2,10 @@
 const fs = require("node:fs");
 const vm = require("node:vm");
 const assert = require("node:assert/strict");
-const script = fs.readFileSync("outputs/BUCT-Course-Player/background.js", "utf8");
-const routes = fs.readFileSync("outputs/BUCT-Course-Player/routes.js", "utf8");
-const taskState = fs.readFileSync("outputs/BUCT-Course-Player/task-state.js", "utf8");
-const diagnostics = fs.readFileSync("outputs/BUCT-Course-Player/diagnostics.js", "utf8");
-const alerts = fs.readFileSync("outputs/BUCT-Course-Player/alerts.js", "utf8");
-const manifest = JSON.parse(fs.readFileSync("outputs/BUCT-Course-Player/manifest.json", "utf8"));
+const path = require("node:path");
+const root = path.resolve("outputs/BUCT-Course-Player/");
+const read = (file) => fs.readFileSync(path.join(root, file), "utf8");
+const manifest = JSON.parse(read("manifest.json"));
 const persisted = {};
 const badges = new Map();
 const tab = { id: 8, url: "https://jjfz.buct.edu.cn/jjfz/play?v_id=9&r_id=11&r=video&stg=1" };
@@ -15,7 +13,7 @@ const popup = { id: "test", url: "chrome-extension://test/popup.html" };
 const content = (documentId, tabId = tab.id, url = tab.url) => ({
   id: "test", url, documentId, frameId: 0, tab: { id: tabId }
 });
-function boot({ tabs, scripting, permissions, notifications, fetch, alarms = new Map() } = {}) {
+function boot({ tabs, scripting, permissions, notifications, fetch, adapter, alarms = new Map() } = {}) {
   let receive;
   let onRemoved;
   let onStartup;
@@ -69,13 +67,16 @@ function boot({ tabs, scripting, permissions, notifications, fetch, alarms = new
   };
   const context = vm.createContext({ chrome, URL, console, fetch, AbortController, setTimeout, clearTimeout,
     navigator: { userAgent: "Chrome/144.0.0.0 TEST_OS_INFO" } });
-  context.importScripts = () => {
-    vm.runInContext(routes, context);
-    vm.runInContext(taskState, context);
-    vm.runInContext(diagnostics, context);
-    vm.runInContext(alerts, context);
+  context.importScripts = (...files) => {
+    for (const file of files) vm.runInContext(read(file), context, { filename: file });
   };
-  vm.runInContext(script, context);
+  if (adapter) {
+    context.importScripts("core/session.js", "core/task-state.js", "core/diagnostics.js", "core/alerts.js");
+    context.courseFlowSession.start({ adapter, task: context.courseFlowTask,
+      diagnostics: context.courseFlowDiagnostics.create(), alerts: context.courseFlowAlerts, scriptFiles: [] });
+  } else {
+    vm.runInContext(read("background.js"), context, { filename: "background.js" });
+  }
   function request(message, sender) {
     return new Promise((resolve) => {
       if (!receive(message, sender, resolve)) resolve(null);
@@ -125,7 +126,11 @@ async function check() {
   assert.equal(inspect.id, 8);
   assert.deepEqual(worker.injected[0], {
     target: { tabId: 8 },
-    files: ["selectors.js", "routes.js", "task-state.js", "diagnostics.js", "checkpoint.js", "platform.js", "progress.js", "watchdog.js", "content.js", "catalog.js", "center.js"]
+    files: [
+      "core/interaction.js", "core/task-state.js", "core/diagnostics.js", "core/progress.js", "core/watchdog.js", "core/media.js",
+      "adapters/buct/selectors.js", "adapters/buct/routes.js", "adapters/buct/navigation.js", "adapters/buct/diagnostics.js",
+      "adapters/buct/checkpoint.js", "adapters/buct/platform.js", "adapters/buct/content.js", "adapters/buct/catalog.js", "adapters/buct/center.js"
+    ]
   });
   assert.deepEqual(worker.injected[0].files, manifest.content_scripts[0].js);
   tab.url = "https://jjfz.buct.edu.cn/user";

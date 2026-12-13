@@ -6,7 +6,8 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 
 const context = vm.createContext({});
-vm.runInContext(fs.readFileSync("outputs/BUCT-Course-Player/selectors.js", "utf8"), context);
+vm.runInContext(fs.readFileSync("outputs/BUCT-Course-Player/core/interaction.js", "utf8"), context);
+vm.runInContext(fs.readFileSync("outputs/BUCT-Course-Player/adapters/buct/selectors.js", "utf8"), context);
 const { findOne, text, center, catalog, player, labels } = context.buctDom;
 
 const node = (textContent) => ({ textContent });
