@@ -1,0 +1,13 @@
+/dist/
+/node_modules/
+/archives/
+/outputs/*.zip
+/outputs/*.html
+/outputs/BUCT-V8-rollback-*/
+/work/qa-chrome-profile/
+/work/qa-course.html
+/work/*-inspect.js
+/work/buct-handoff-guide.md
+/work/buct-package-handoff.py
+/work/**/__pycache__/
+*.log

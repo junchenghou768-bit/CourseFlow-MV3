@@ -1,0 +1,12 @@
+{
+  "name": "buct-course-player",
+  "version": "9.0.0",
+  "private": true,
+  "scripts": {
+    "test": "node --test work/qa-center.cjs work/qa-v8-catalog.cjs work/qa-checkpoint.cjs work/qa-controller.cjs work/qa-platform.cjs work/qa-progress.cjs work/qa-selectors.cjs work/qa-build.cjs work/qa-watchdog.cjs work/qa-tab-health.cjs work/qa-task-state.cjs work/qa-diagnostics.cjs work/qa-alerts.cjs && node work/qa-v8-worker.cjs",
+    "build": "node scripts/build.cjs"
+  },
+  "devDependencies": {
+    "fflate": "0.8.2"
+  }
+}

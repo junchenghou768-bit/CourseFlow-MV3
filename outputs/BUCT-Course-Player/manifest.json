@@ -1,0 +1,24 @@
+{
+  "manifest_version": 3,
+  "name": "北化课程连续播放助手",
+  "version": "9.0.0",
+  "description": "在北化培训平台的课程中心、必修课件和分讲之间顺序连播并核验完成状态。",
+  "permissions": ["storage", "scripting", "alarms", "notifications"],
+  "host_permissions": ["https://jjfz.buct.edu.cn/*"],
+  "optional_host_permissions": ["https://*/*"],
+  "background": { "service_worker": "background.js" },
+  "action": {
+    "default_title": "北化课程连续播放助手",
+    "default_popup": "popup.html"
+  },
+  "content_scripts": [
+    {
+      "matches": ["https://jjfz.buct.edu.cn/jjfz/play*", "https://jjfz.buct.edu.cn/jjfz/lesson*"],
+      "js": ["selectors.js", "routes.js", "task-state.js", "diagnostics.js", "checkpoint.js", "platform.js", "progress.js", "watchdog.js", "content.js", "catalog.js", "center.js"],
+      "run_at": "document_idle"
+    }
+  ],
+  "content_security_policy": {
+    "extension_pages": "script-src 'self'; object-src 'none'; connect-src https:;"
+  }
+}
