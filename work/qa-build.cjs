@@ -56,7 +56,7 @@ function fixture(t) {
   return directory;
 }
 
-test("release contains only runtime files and the correct manifest, bytes and digest", (t) => {
+test("release contains only runtime files, the MIT license and the correct manifest, bytes and digest", (t) => {
   const directory = fixture(t);
   for (const name of ["work", "archives", "docs"]) {
     fs.mkdirSync(path.join(directory, name));
@@ -66,13 +66,20 @@ test("release contains only runtime files and the correct manifest, bytes and di
 
   const release = packExtension(directory);
   const files = unzipSync(release.zip);
-  assert.deepEqual(Object.keys(files).sort(), expectedFiles);
+  assert.deepEqual(Object.keys(files).sort(), ["LICENSE", ...expectedFiles]);
   const manifest = JSON.parse(Buffer.from(files["manifest.json"]).toString("utf8"));
-  assert.equal(manifest.version, require("../package.json").version);
+  const project = require("../package.json");
+  assert.equal(manifest.name, "CourseFlow-MV3（通用课程连播助手）");
+  assert.equal(manifest.version, project.version);
   const lock = require("../package-lock.json");
   assert.equal(manifest.version, lock.version);
   assert.equal(manifest.version, lock.packages[""].version);
-  assert.equal(release.name, `BUCT-Course-Player-v${manifest.version}.zip`);
+  assert.equal(lock.name, project.name);
+  assert.equal(lock.packages[""].name, project.name);
+  assert.equal(project.license, "MIT");
+  assert.equal(lock.packages[""].license, project.license);
+  assert.equal(release.name, `CourseFlow-MV3-v${manifest.version}.zip`);
+  assert.deepEqual(Buffer.from(files.LICENSE), fs.readFileSync(path.resolve("LICENSE")));
   assert.equal(release.sha256, createHash("sha256").update(release.zip).digest("hex"));
   for (const name of expectedFiles) {
     assert.deepEqual(Buffer.from(files[name]), fs.readFileSync(path.join(source, name)), name);

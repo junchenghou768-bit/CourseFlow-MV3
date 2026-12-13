@@ -1,12 +1,12 @@
-# 北化课程连续播放助手 v9.0.0
+# CourseFlow-MV3 v10.0.0 扩展维护说明
 
-本地 Chrome Manifest V3 扩展，适用于北京化工大学入党教育培训平台的课程中心、「精品课程」目录和桌面播放页。它读取平台完成标记和真实播放进度，按启动位置确定连播范围。运行所需逻辑全部位于此目录。
+CourseFlow-MV3 提供通用 HTML5 模式和北京化工大学入党教育培训平台的专属适配器。以下说明包含北化课程中心、「精品课程」目录和播放页的使用与维护细节。快速开始见 [项目首页](../../README.md)。
 
 ## 安装或升级
 
-- **首次安装时**，解压 `BUCT-Course-Player-v9.0.0.zip` 到一个固定文件夹。直接使用源码时，选择仓库中的 `outputs/BUCT-Course-Player/`。在日常使用并已登录培训平台的 Chrome 配置中打开 `chrome://extensions/`，开启「开发者模式」，点「加载未打包的扩展程序」，选择直接包含 `manifest.json` 的文件夹。在工具栏的拼图菜单里固定扩展。 [Chrome 本地安装说明](https://developer.chrome.com/docs/extensions/get-started/tutorial/hello-world#load-unpacked)
-- **升级已有安装时**，先停止旧任务，在「本地运行日志」中导出所需诊断，再更新原加载目录中的文件。如果旧版已加载本仓库源码目录，检出本版本即更新磁盘文件。到 `chrome://extensions/` 点扩展卡片的「重新加载」，随后刷新课程页。打开面板确认显示「版本 9.0.0」。沿用原加载目录可保留该安装的本地设置。 [Chrome 扩展重新加载说明](https://developer.chrome.com/docs/extensions/get-started/tutorial/hello-world#reload)
-- **核对发布包时**，在 Windows PowerShell 中运行 `Get-FileHash .\BUCT-Course-Player-v9.0.0.zip -Algorithm SHA256`，将结果与同目录的 `.zip.sha256` 文件第一列比对。
+- **首次安装时**，解压 `CourseFlow-MV3-v10.0.0.zip` 到一个固定文件夹。直接使用源码时，选择仓库中的 `outputs/BUCT-Course-Player/`。在日常使用并已登录培训平台的 Chrome 配置中打开 `chrome://extensions/`，开启「开发者模式」，点「加载未打包的扩展程序」，选择直接包含 `manifest.json` 的文件夹。在工具栏的拼图菜单里固定扩展。 [Chrome 本地安装说明](https://developer.chrome.com/docs/extensions/get-started/tutorial/hello-world#load-unpacked)
+- **升级已有安装时**，先停止旧任务，在「本地运行日志」中导出所需诊断，再更新原加载目录中的文件。如果旧版已加载本仓库源码目录，检出本版本即更新磁盘文件。到 `chrome://extensions/` 点扩展卡片的「重新加载」，随后刷新课程页。打开面板确认显示「版本 10.0.0」。沿用原加载目录可保留该安装的本地设置。 [Chrome 扩展重新加载说明](https://developer.chrome.com/docs/extensions/get-started/tutorial/hello-world#reload)
+- **核对发布包时**，在 Windows PowerShell 中运行 `Get-FileHash ./CourseFlow-MV3-v10.0.0.zip -Algorithm SHA256`，将结果与同目录的 `.zip.sha256` 文件第一列比对。
 
 ## 选择连播范围
 
@@ -35,7 +35,7 @@
 ## 通知与脱敏诊断
 
 - 新进入「待处理」「完成」或同一次连续隐藏达到两分钟时，Chrome 桌面通知各提示一次。通知由后台巡检检查，实际出现时间受到巡检间隔和系统通知设置影响。 [Chrome 桌面通知](https://developer.chrome.com/docs/extensions/reference/api/notifications)
-- 展开「本地运行日志」，点「导出脱敏诊断包」，保存 `buct-course-player-diagnostics.json`。包内保留版本、Chrome 主版本、静音及课间休息两个开关状态、最近一次可用异常快照和最多 160 条白名单日志。
+- 展开「本地运行日志」，点「导出脱敏诊断包」，保存 `courseflow-diagnostics.json`。包内保留版本、Chrome 主版本、静音及课间休息两个开关状态、最近一次可用异常快照和最多 160 条白名单日志。
 - 快照仅含已知页面路径、标准标题、可见性、弹窗类型、DOM 存在性、基本媒体读数和最近五步状态。导出会省略课程名和分集名字段、Webhook 地址、Cookie 等字段，并清理日志文本中的链接、查询参数、凭据和疑似学号。原始运行日志仍保存在本机。发给维护者之前，可打开 JSON 核对需要分享的内容。
 - Webhook 默认关闭。保存有效的 HTTPS 地址时，Chrome 只申请该站点的可选访问权限。开启后只发送事件、通用提示和时间。清空地址后保存即可关闭。发送超时或失败会记入本地日志，课程任务继续执行。 [Chrome 可选权限](https://developer.chrome.com/docs/extensions/reference/api/permissions)
 
@@ -63,7 +63,7 @@ npm test
 npm run build
 ```
 
-`npm test` 运行当前支持的回归测试与后台回归。`work/` 里保留早期测试夹具供历史查阅。构建按运行文件清单打包，ZIP 根目录包含 `manifest.json`，`dist/` 中同时生成同名 `.zip.sha256` 校验文件。`fflate` 只供构建和包校验使用，安装的扩展里没有第三方运行库。
+`npm test` 运行当前支持的回归测试与后台回归。`work/` 里保留早期测试夹具供历史查阅。构建按运行文件清单打包，ZIP 根目录包含 `manifest.json` 和 MIT 许可，`dist/` 中同时生成同名 `.zip.sha256` 校验文件。`fflate` 只供构建和包校验使用，安装的扩展里没有第三方运行库。
 
 站点选择器和识别文案集中在 `adapters/buct/selectors.js`。课程入口依次使用当前选择器、备选结构和限定区域内的精确文字，结果仍须匹配原课程及培训阶段。同一级命中多个按钮时暂不执行。完成标记、普通结束提示及长视频继续提示保留原先的结构校验。
 

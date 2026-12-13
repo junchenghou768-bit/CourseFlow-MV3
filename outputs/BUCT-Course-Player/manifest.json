@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
-  "name": "北化课程连续播放助手",
-  "version": "9.0.0",
-  "description": "在北化培训平台的课程中心、必修课件和分讲之间顺序连播并核验完成状态。",
+  "name": "CourseFlow-MV3（通用课程连播助手）",
+  "version": "10.0.0",
+  "description": "适用于高校网课和在职培训的原生视频连播框架，支持按站点启用的 HTML5 模式和北化课程适配器。",
   "permissions": [
     "storage",
     "scripting",
@@ -21,7 +21,7 @@
     "service_worker": "background.js"
   },
   "action": {
-    "default_title": "北化课程连续播放助手",
+    "default_title": "CourseFlow-MV3",
     "default_popup": "popup.html"
   },
   "content_scripts": [

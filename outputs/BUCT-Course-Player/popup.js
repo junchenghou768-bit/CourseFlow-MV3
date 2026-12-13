@@ -324,7 +324,7 @@ element("export").addEventListener("click", async () => {
     const address = URL.createObjectURL(file);
     const anchor = document.createElement("a");
     anchor.href = address;
-    anchor.download = "buct-course-player-diagnostics.json";
+    anchor.download = "courseflow-diagnostics.json";
     anchor.click();
     setTimeout(() => URL.revokeObjectURL(address), 1000);
   } catch (error) {

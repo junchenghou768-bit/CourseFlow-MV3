@@ -4,7 +4,7 @@ globalThis.buctWorker = Object.freeze({
   id: "buct",
   acceptsLegacySessions: true,
   origin: globalThis.buctRoutes.origin,
-  title: "北化课程连续播放助手",
+  title: "CourseFlow-MV3 · 北化",
   storage: Object.freeze({
     session: "buctSession",
     journal: "buctJournal",

@@ -52,8 +52,9 @@ function packExtension(source) {
     if (!Object.hasOwn(files, reference)) throw new Error(`Popup references a file outside the release allowlist: ${reference}`);
   }
 
-  const name = `BUCT-Course-Player-v${manifest.version}.zip`;
-  const zip = zipSync(files, { level: 9, mtime: new Date(2026, 0, 1) });
+  const name = `CourseFlow-MV3-v${manifest.version}.zip`;
+  const zip = zipSync({ ...files, LICENSE: readFileSync(path.join(root, "LICENSE")) },
+    { level: 9, mtime: new Date(2026, 0, 1) });
   const sha256 = createHash("sha256").update(zip).digest("hex");
   return { name, zip, sha256 };
 }
